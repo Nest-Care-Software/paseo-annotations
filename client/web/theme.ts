@@ -85,6 +85,9 @@ export const DRAFT_HIGHLIGHT = "paseo-annotation-draft";
 /** The blue of the numbered badges Paseo puts on annotated browser elements. */
 export const BADGE_COLOR = "#2563eb";
 
+/** Approved passages and their badges. */
+export const APPROVED_COLOR = "#16a34a";
+
 /** Page-level styles: the passage tints and the comment field's placeholder. */
 const PAGE_CSS = `
 ::highlight(${DRAFT_HIGHLIGHT}) {
@@ -95,6 +98,9 @@ const PAGE_CSS = `
 }
 ::highlight(paseo-annotation-sent) {
   background-color: color-mix(in srgb, var(--colors-foreground) 8%, transparent);
+}
+::highlight(paseo-annotation-approved) {
+  background-color: color-mix(in srgb, ${APPROVED_COLOR} 22%, transparent);
 }
 ::highlight(paseo-annotation-focus) {
   background-color: color-mix(in srgb, ${BADGE_COLOR} 32%, transparent);
