@@ -25,6 +25,19 @@ export function formatAnnotations(annotations: readonly Annotation[]): string {
     .join("\n\n");
 }
 
+/** The comment a one-click approval sends. */
+export const APPROVED = "Approved";
+
+/** Prefixes an optional note with the approval. */
+export function approvalComment(note: string): string {
+  return note ? `${APPROVED}. ${note}` : APPROVED;
+}
+
+/** Whether a comment approves its passage; typed "approved…" counts too. */
+export function isApproval(comment: string): boolean {
+  return /^approved\b/i.test(comment.trim());
+}
+
 /** Where `block` lands after `existing` text: always its own paragraph. */
 export function paragraphAfter(existing: string, block: string): string {
   if (!existing.trim()) return block;

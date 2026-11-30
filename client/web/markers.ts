@@ -29,7 +29,8 @@ import {
   type DomRange,
   type DomRect,
 } from "./dom";
-import { BADGE_COLOR, createLayer } from "./theme";
+import { isApproval } from "../format";
+import { APPROVED_COLOR, BADGE_COLOR, createLayer } from "./theme";
 
 /** Paseo's browser annotation badge: 18px tall, 600 11px numerals, white on blue. */
 const BADGE_SIZE = 18;
@@ -53,6 +54,7 @@ const BADGE_CSS = `
   cursor: pointer;
   pointer-events: auto;
 }
+.badge.approved { background: ${APPROVED_COLOR}; }
 `;
 
 interface Located {
@@ -124,7 +126,7 @@ export function installMarkers(
         if (!range) continue;
         const entry = { annotation, range, reference: transcript };
         visible.push(entry);
-        highlights?.[annotation.status].add(range);
+        highlights?.[isApproval(annotation.comment) ? "approved" : annotation.status].add(range);
         if (annotation.id === hovered || annotation.id === opened || annotation.id === revealed) {
           highlights?.focus.add(range);
         }
@@ -168,6 +170,7 @@ export function installMarkers(
     badge.entry = entry;
     const label = `Annotation ${number}`;
     badge.element.textContent = String(number);
+    badge.element.setAttribute("class", isApproval(entry.annotation.comment) ? "badge approved" : "badge");
     badge.element.title = label;
     badge.element.setAttribute("aria-label", label);
     badge.element.style.setProperty("left", `${Math.round(left)}px`);
@@ -290,7 +293,7 @@ export function installMarkers(
   };
 }
 
-type HighlightName = Annotation["status"] | "focus";
+type HighlightName = Annotation["status"] | "approved" | "focus";
 
 function createHighlights(): Record<HighlightName, DomHighlight> | null {
   const { Highlight, CSS } = web;
@@ -299,6 +302,7 @@ function createHighlights(): Record<HighlightName, DomHighlight> | null {
   const highlights: Record<HighlightName, DomHighlight> = {
     pending: new Highlight(),
     sent: new Highlight(),
+    approved: new Highlight(),
     focus: new Highlight(),
   };
   for (const [name, highlight] of Object.entries(highlights)) {

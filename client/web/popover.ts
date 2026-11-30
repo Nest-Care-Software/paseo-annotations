@@ -13,6 +13,7 @@
 
 import { copyText } from "@getpaseo/plugin/client/react-native";
 import type { Annotation } from "../../shared/annotations";
+import { APPROVED, approvalComment } from "../format";
 import { logError } from "../log";
 import {
   CHAT_SCROLL,
@@ -91,6 +92,7 @@ const POPOVER_CSS = `
 .toolbar { display: flex; align-items: center; gap: 2px; padding: 4px; }
 .divider { width: 1px; align-self: stretch; margin: 4px 2px; background: var(--colors-border-accent); }
 .toolbar .icon-button { width: 28px; height: 28px; }
+.toolbar [data-action="approve"] { font-size: 15px; }
 /* The comment card is Paseo's browser annotation card. */
 .panel[data-view="card"] {
   background: var(--colors-surface0);
@@ -137,6 +139,8 @@ const MARKUP = `
 <style>${SURFACE_CSS}${POPOVER_CSS}</style>
 <div class="surface panel" data-view="toolbar">
   <div class="toolbar" role="toolbar" aria-label="Annotate selection">
+    <button class="icon-button" data-action="approve" title="Approve" aria-label="Approve selection">👍</button>
+    <span class="divider" aria-hidden="true"></span>
     <button class="item" data-action="add">Add to chat</button>
     <span class="divider" aria-hidden="true"></span>
     <button class="item" data-action="ask">Ask in new chat</button>
@@ -154,6 +158,7 @@ const MARKUP = `
     <div class="actions">
       <button class="action ghost" data-action="remove">Delete</button>
       <button class="action ghost" data-action="cancel">Cancel</button>
+      <button class="action ghost" data-action="approve-note" title="Sends Approved plus your note">Approve</button>
       <button class="action default" data-action="submit"></button>
     </div>
   </div>
@@ -253,7 +258,7 @@ export function installPopover(actions: PopoverActions): Popover {
   const setBusy = (value: boolean) => {
     busy = value;
     field.readOnly = value;
-    for (const action of ["submit", "cancel", "remove", "close"]) button(action).disabled = value;
+    for (const action of ["submit", "cancel", "remove", "close", "approve-note"]) button(action).disabled = value;
   };
 
   const hide = () => {
@@ -297,6 +302,7 @@ export function installPopover(actions: PopoverActions): Popover {
     field.placeholder =
       intent === "add" ? "Message to the agent about this selection…" : "Ask about this selection…";
     button("remove").hidden = true;
+    button("approve-note").hidden = intent !== "add";
     button("cancel").hidden = false;
     button("submit").hidden = false;
     button("submit").textContent = intent === "add" ? "Add to chat" : "Ask in new chat";
@@ -324,6 +330,7 @@ export function installPopover(actions: PopoverActions): Popover {
     field.placeholder = "Message to the agent about this selection…";
     comment.textContent = isPending ? "" : annotation.comment;
     button("remove").hidden = false;
+    button("approve-note").hidden = true;
     button("cancel").hidden = true;
     button("submit").hidden = !isPending;
     button("submit").textContent = "Save";
@@ -379,7 +386,23 @@ export function installPopover(actions: PopoverActions): Popover {
     );
   };
 
+  /** One click: the selection is added with "Approved" and no card opens. */
+  const approve = () => {
+    if (mode.kind !== "toolbar") return;
+    const { passage } = mode.selected;
+    hide();
+    web.window.getSelection()?.removeAllRanges();
+    actions.add(passage, APPROVED).catch((cause: unknown) => logError("Could not approve the selection", cause));
+  };
+
   const handlers: Record<string, () => void> = {
+    approve,
+    "approve-note": () => {
+      const current = mode;
+      if (current.kind !== "compose" || current.intent !== "add") return;
+      const { passage } = current.selected;
+      void run(() => actions.add(passage, approvalComment(field.value.trim())));
+    },
     add: () => mode.kind === "toolbar" && openCompose("add", mode.selected),
     ask: () => mode.kind === "toolbar" && openCompose("ask", mode.selected),
     copy,
